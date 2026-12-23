@@ -79,6 +79,7 @@ select,input[type=time]{background:rgba(255,255,255,.08);border:0;border-radius:
 .back{border:0;background:none;color:var(--acc);font-size:17px;padding:8px 0;cursor:pointer}
 svg text{font:11px -apple-system,system-ui,sans-serif;fill:#8a8aa3}
 .tips li{margin-bottom:8px}
+input[type=range]{accent-color:var(--acc);height:36px;margin:4px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{
   :root{color-scheme:light}
@@ -108,7 +109,7 @@ svg text{font:11px -apple-system,system-ui,sans-serif;fill:#8a8aa3}
     <button class="btn" id="bStart">● Démarrer la nuit</button>
     <div class="card" style="padding:6px 14px">
       <div class="row"><label for="sDelay">Délai d'endormissement</label><select id="sDelay"></select></div>
-      <div class="row"><label for="sSens">Sensibilité</label><select id="sSens"></select></div>
+      <div class="row" style="flex-wrap:wrap"><label for="sSens">Sensibilité</label><b id="sSensVal" style="font-variant-numeric:tabular-nums">70 %</b><input type="range" id="sSens" min="0" max="100" step="1" style="flex-basis:100%"></div>
       <div class="row"><label for="sFilter">Garder</label><select id="sFilter"></select></div>
       <div class="row"><label for="sStop">Arrêt automatique</label><input type="time" id="sStop"></div>
     </div>
@@ -164,13 +165,17 @@ svg text{font:11px -apple-system,system-ui,sans-serif;fill:#8a8aa3}
     <button class="btn sec" id="bTest">▶︎ Démarrer le test</button>
     <div id="testBox" class="hidden">
       <div class="meter"><i id="tBar" style="width:0"></i><u id="tFloor"></u><s id="tTh"></s></div>
+      <div class="legend"><span>▏blanc : bruit de fond</span><span style="color:var(--acc)">▏violet : seuil</span></div>
+      <p class="small" id="tPeak" style="margin:8px 0 0"></p>
       <div class="verdict" id="tVerdict"></div>
     </div>
   </div>
   <div class="card">
-    <h2>Sensibilité</h2>
-    <div class="seg" id="segSens"></div>
-    <p class="mute small" id="sensDetail"></p>
+    <h2 style="display:flex;justify-content:space-between">Sensibilité <span id="sens2Val" style="font-variant-numeric:tabular-nums">70 %</span></h2>
+    <input type="range" id="sSens2" min="0" max="100" step="1" style="width:100%">
+    <div class="legend" style="justify-content:space-between"><span>cris seulement</span><span>murmures</span></div>
+    <p class="mute small" id="sensDetail" style="margin-top:8px"></p>
+    <p class="mute small">Astuce : lancez le test ci-dessus et bougez le curseur pendant que vous parlez depuis le lit. Le trait violet (seuil) doit être nettement en dessous du niveau atteint par votre voix.</p>
     <h2 style="margin-top:14px">Garder</h2>
     <div class="seg" id="segFilter"></div>
     <p class="mute small" id="filterDetail"></p>
@@ -207,10 +212,19 @@ svg text{font:11px -apple-system,system-ui,sans-serif;fill:#8a8aa3}
 /* ============================================================
    Constantes
    ============================================================ */
-const SENS = {
-  low:    {label:'Faible',  detail:'Seulement les sons forts et prolongés (cris, paroles fortes).', margin:20, abs:-36, minDur:1.0,  post:3},
-  normal: {label:'Normale', detail:'Paroles à voix normale. Recommandé.',                          margin:14, abs:-45, minDur:0.6,  post:4},
-  high:   {label:'Élevée',  detail:'Capte aussi les murmures. Plus de faux positifs.',              margin:9,  abs:-53, minDur:0.35, post:5}
+// Sensibilité de 0 à 100 % : marge au-dessus du bruit de fond, niveau minimum absolu et durée minimale.
+const OLD_SENS = {low:25, normal:70, high:85};
+const sensPct = v => typeof v === 'number' ? v : (OLD_SENS[v] ?? 70);
+const sensParams = v => {
+  const p = Math.max(0, Math.min(100, sensPct(v)));
+  return {margin: 18 - 0.14 * p, abs: -30 - 0.4 * p, minDur: 1.0 - 0.0075 * p, post: 3 + 0.03 * p};
+};
+const sensDetail = v => {
+  const p = sensPct(v);
+  return p < 30 ? 'Faible : seulement les cris et paroles très fortes.'
+    : p < 55 ? 'Moyenne : paroles fortes.'
+    : p < 80 ? 'Élevée : paroles à voix normale depuis le lit. Recommandé.'
+    : 'Très élevée : capte aussi les murmures, avec plus de faux déclenchements (le filtre voix écarte la plupart des bruits).';
 };
 const FILTERS = {
   voice: {label:'Voix, cris, pleurs', detail:'Les bruits (porte, voiture, ventilateur, frottements) sont écartés. Recommandé pour les terreurs nocturnes.'},
@@ -255,9 +269,10 @@ function nightName(start) {
 /* ============================================================
    Réglages (localStorage)
    ============================================================ */
-const DEFAULTS = {sens:'normal', filter:'voice', delay:15, stop:'07:30', boost:true, keep:30};
+const DEFAULTS = {sens:70, filter:'voice', delay:15, stop:'07:30', boost:true, keep:30};
 let S = {...DEFAULTS};
 try { S = {...DEFAULTS, ...JSON.parse(localStorage.getItem('noctua.settings') || '{}')}; } catch (e) {}
+S.sens = sensPct(S.sens); // ancien réglage à 3 niveaux converti en %
 const saveSettings = () => { try { localStorage.setItem('noctua.settings', JSON.stringify(S)); } catch (e) {} };
 
 /* ============================================================
@@ -296,7 +311,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString
    ============================================================ */
 class Detector {
   constructor(sens) {
-    this.c = SENS[sens]; this.floor = -60; this.cal = []; this.ready = false;
+    this.c = sensParams(sens); this.floor = -60; this.cal = []; this.ready = false;
     this.inEvent = false; this.aboveSince = null; this.lastAbove = -1; this.lastLoud = 0; this.evStart = 0; this.evMin = 0;
   }
   get threshold() { return Math.max(this.floor + this.c.margin, this.c.abs); }
@@ -436,7 +451,7 @@ async function startNight(test) {
   R.test = test; R.running = true; R.start = now;
   R.listenFrom = test ? now : now + S.delay * 60000;
   R.stopAt = test ? 0 : nextStop(now);
-  R.det = new Detector(S.sens); R.ring = []; R.ringLen = 0; R.cur = null; R.bucket = null;
+  R.det = new Detector(S.sens); R.peakHold = -90; R.peakAt = 0; R.ring = []; R.ringLen = 0; R.cur = null; R.bucket = null;
   R.kept = 0; R.ignored = 0; R.recent = []; R.testResult = null; R.gapStart = 0;
   R.session = test ? null : {id:uid(), start:now, end:null, listenFrom:R.listenFrom, sens:S.sens, filter:S.filter, events:[], levels:[], gaps:[], floor:null};
   if (R.session) { sessions.unshift(R.session); save(); }
@@ -496,6 +511,7 @@ function onBlock(x) {
   for (let i = 0; i < x.length; i++) { const v = x[i]; e += v * v; const a = v < 0 ? -v : v; if (a > pk) pk = a; }
   const db = 10 * Math.log10(e / x.length + 1e-14), pdb = 20 * Math.log10(pk + 1e-7);
   R.level = db;
+  if (db > (R.peakHold ?? -90) || now - (R.peakAt || 0) > 4000) { R.peakHold = db; R.peakAt = now; }
   const ds = downsample(x);
 
   if (R.session) {
@@ -608,6 +624,10 @@ function liveUi() {
   const set = (bar, f, t) => { $(bar).style.width = dbX(R.level) + '%'; $(f).style.left = dbX(fl) + '%'; $(t).style.left = dbX(th) + '%'; $(t).style.background = R.capturing ? 'var(--red)' : 'var(--acc)'; };
   if (R.test) {
     set('#tBar', '#tFloor', '#tTh');
+    const margin = Math.round(R.peakHold - th);
+    $('#tPeak').innerHTML = R.det && R.det.ready
+      ? `Pic récent : <b>${Math.round(R.peakHold)} dB</b> · seuil : <b>${Math.round(th)} dB</b> · bruit de fond : ${Math.round(fl)} dB<br><span class="${margin >= 3 ? '' : 'mute'}">${margin >= 3 ? '✓ Ce son dépasse le seuil' : 'Ce son reste sous le seuil : augmentez la sensibilité si c\'était votre voix.'}</span>`
+      : '';
     const r = R.testResult;
     $('#tVerdict').innerHTML = R.capturing
       ? '<div><div class="big" style="color:var(--red)">●</div><p>Son détecté… analyse à la fin du son</p></div>'
@@ -763,7 +783,7 @@ function renderReport() {
       ${kept.length ? '<button class="btn sec" id="rShare">Partager les enregistrements audio</button>' : ''}
       <button class="btn sec" id="rDel" style="color:#ff9aa0">Supprimer cette nuit</button>
     </div>
-    <p class="mute small">Réglages : sensibilité ${SENS[s.sens].label.toLowerCase()}, « ${FILTERS[s.filter].label} »${s.floor != null ? ', bruit de fond ' + Math.round(s.floor) + ' dB' : ''}. Document non diagnostique.</p>`;
+    <p class="mute small">Réglages : sensibilité ${sensPct(s.sens)} %, « ${FILTERS[s.filter].label} »${s.floor != null ? ', bruit de fond ' + Math.round(s.floor) + ' dB' : ''}. Document non diagnostique.</p>`;
   const draw = () => { const box = $('#tl'); if (box) box.innerHTML = timelineSvg(s, ph, Math.max(260, box.clientWidth)); };
   draw();
   $('#rBack').onclick = () => tab('reports');
@@ -887,7 +907,9 @@ function renderLastNight() {
 function fillSettings() {
   const opt = (sel, entries, val) => { $(sel).innerHTML = entries.map(([v, l]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${l}</option>`).join(''); };
   opt('#sDelay', [[0, 'Aucun'], ...[5, 10, 15, 20, 30, 45, 60].map(m => [m, m + ' min'])], S.delay);
-  opt('#sSens', Object.entries(SENS).map(([k, v]) => [k, v.label]), S.sens);
+  for (const id of ['#sSens', '#sSens2']) $(id).value = S.sens;
+  $('#sSensVal').textContent = $('#sens2Val').textContent = S.sens + ' %';
+  $('#sensDetail').textContent = sensDetail(S.sens);
   opt('#sFilter', Object.entries(FILTERS).map(([k, v]) => [k, v.label]), S.filter);
   $('#sStop').value = S.stop || '';
   $('#sBoost').checked = S.boost; $('#sKeep').value = String(S.keep);
@@ -896,11 +918,16 @@ function fillSettings() {
     $(det).textContent = map[S[key]].detail;
     $(sel).querySelectorAll('button').forEach(b => b.onclick = () => { if (R.running) return; S[key] = b.dataset.k; saveSettings(); fillSettings(); });
   };
-  seg('#segSens', SENS, 'sens', '#sensDetail');
   seg('#segFilter', FILTERS, 'filter', '#filterDetail');
 }
 $('#sDelay').onchange = e => { S.delay = +e.target.value; saveSettings(); };
-$('#sSens').onchange = e => { S.sens = e.target.value; saveSettings(); fillSettings(); };
+for (const id of ['#sSens', '#sSens2']) $(id).oninput = e => {
+  S.sens = +e.target.value; saveSettings();
+  $('#sSens').value = $('#sSens2').value = S.sens;
+  $('#sSensVal').textContent = $('#sens2Val').textContent = S.sens + ' %';
+  $('#sensDetail').textContent = sensDetail(S.sens);
+  if (R.running && R.det) { R.det.c = sensParams(S.sens); if (R.session) R.session.sens = S.sens; } // effet immédiat, même pendant le test
+};
 $('#sFilter').onchange = e => { S.filter = e.target.value; saveSettings(); fillSettings(); };
 $('#sStop').onchange = e => { S.stop = e.target.value; saveSettings(); };
 $('#sBoost').onchange = e => { S.boost = e.target.checked; saveSettings(); };
