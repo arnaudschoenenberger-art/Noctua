@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Noctua</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Noctua">
+<meta name="theme-color" content="#05050f">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--bg:#07081a;--bg2:#03030b;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.09);--ink:#f2f1fb;--mute:#9b9bb4;--acc:#8c80ff;--red:#ff5c66;--blue:#5c9eff;--green:#5fd39a;--orange:#fa9e40}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:linear-gradient(var(--bg),var(--bg2)) fixed;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;overflow-x:clip;min-height:100%}
+main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+h1{font:700 30px/1.1 -apple-system,"SF Pro Rounded",system-ui,sans-serif;margin:8px 0 14px}
+h2{font-size:18px;margin:0 0 10px}
+p{margin:0 0 10px}
+.mute{color:var(--mute)}.small{font-size:13px}.center{text-align:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.tile b{display:block;font:700 24px/1.15 -apple-system,"SF Pro Rounded",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.tile span{font-size:12.5px;color:var(--mute)}
+button,select,input{font:inherit;color:inherit}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:var(--acc);color:#fff;font-weight:650;font-size:17px;cursor:pointer;margin-bottom:10px}
+.btn.sec{background:rgba(255,255,255,.1)}.btn.warn{background:rgba(250,158,64,.22);color:#ffc58a}
+.btn:disabled{opacity:.45}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.hero{display:grid;place-items:center;height:230px;position:relative}
+.hero::before{content:"";position:absolute;width:250px;height:250px;border-radius:50%;background:radial-gradient(rgba(140,128,255,.38),transparent 68%)}
+.hero svg{position:relative}
+.row{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}.row label{flex:1}
+select,input[type=time]{background:rgba(255,255,255,.08);border:0;border-radius:10px;padding:8px 10px;font-size:16px;max-width:60%}
+.seg{display:flex;background:rgba(255,255,255,.08);border-radius:12px;padding:3px;gap:3px;margin:6px 0}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:9px 4px;font-size:14px;min-height:40px;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border-radius:99px;padding:8px 14px;font-weight:600;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--green)}
+.timer{font:700 58px/1 -apple-system,"SF Pro Rounded",system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:center;margin:18px 0 4px}
+.meter{position:relative;height:18px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:10px 0 6px}
+.meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#5fd39a,#f5d04a,#ff5c66);border-radius:9px;transition:width .15s}
+.meter u,.meter s{position:absolute;top:0;bottom:0;width:3px}
+.meter u{background:rgba(255,255,255,.55)}.meter s{background:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px}
+.ev{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.play{flex:none;width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;position:relative}
+.play svg{position:absolute;inset:0}
+.ev .t{font-weight:650;font-variant-numeric:tabular-nums}
+.ev .m{font-size:13px}
+.ev .act{margin-left:auto;display:flex;gap:4px}
+.ic{width:44px;height:44px;border:0;background:none;border-radius:12px;color:var(--mute);cursor:pointer;font-size:18px}
+.ic.on{color:#ffd34a}
+.note{font-size:13px;color:var(--mute);margin:-4px 0 6px 58px}
+.note input{width:100%;background:rgba(255,255,255,.08);border:0;border-radius:10px;padding:9px 10px;font-size:16px}
+.bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;align-items:end;height:110px;margin-top:8px}
+.bars div{display:flex;flex-direction:column-reverse;height:100%;}
+.bars span{display:block;border-radius:3px 3px 0 0}
+.bars em{font-style:normal;font-size:11px;color:var(--mute);text-align:center;display:block;margin-top:4px}
+.night{display:block;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);margin-bottom:10px;cursor:pointer;color:inherit;text-decoration:none}
+.strip{position:relative;height:12px;border-radius:6px;background:rgba(255,255,255,.08);margin:8px 0}
+.strip i{position:absolute;top:0;bottom:0;border-radius:6px;min-width:4px}
+.banner{background:rgba(250,158,64,.16);border:1px solid rgba(250,158,64,.35);color:#ffd2a3;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:rgba(12,12,26,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 0 calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+.tabs button{border:0;background:none;color:var(--mute);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:80px;min-height:48px;cursor:pointer}
+.tabs button.on{color:var(--acc)}
+.tabs svg{width:24px;height:24px}
+.hidden{display:none!important}
+#dark{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#2b2b3a;text-align:center;cursor:pointer}
+#dark b{font:600 64px/1 -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#dark p{font-size:14px;margin-top:10px}
+.verdict{display:grid;place-items:center;text-align:center;min-height:150px}
+.verdict .big{font-size:40px;line-height:1}
+.back{border:0;background:none;color:var(--acc);font-size:17px;padding:8px 0;cursor:pointer}
+svg text{font:11px -apple-system,system-ui,sans-serif;fill:#8a8aa3}
+.tips li{margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+  :root{color-scheme:light}
+  html,body{background:#fff!important;color:#000}
+  .tabs,.noprint,#dark,.back,.act,.play{display:none!important}
+  main{padding:0;max-width:none}
+  .card,.tile{background:#f4f4f7;border-color:#ddd;break-inside:avoid}
+  .mute,.tile span{color:#555}
+  svg text{fill:#555}
+  .ev{border-color:#ddd;break-inside:avoid}
+  .printonly{display:block!important}
+}
+.printonly{display:none}
+</style>
+</head>
+<body>
+<main>
+
+<!-- ======================= NUIT ======================= -->
+<section id="v-night">
+  <div id="idle">
+    <h1>Ce soir</h1>
+    <div id="storageWarn" class="banner hidden"></div>
+    <div class="hero" aria-hidden="true">
+      <svg width="120" height="120" viewBox="0 0 120 120"><defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#b3aaff"/></linearGradient></defs><path d="M78 14a48 48 0 1 0 28 66A40 40 0 0 1 78 14z" fill="url(#mg)"/><circle cx="96" cy="26" r="3" fill="#e6e3ff"/><circle cx="108" cy="48" r="2" fill="#e6e3ff"/></svg>
+    </div>
+    <button class="btn" id="bStart">● Démarrer la nuit</button>
+    <div class="card" style="padding:6px 14px">
+      <div class="row"><label for="sDelay">Délai d'endormissement</label><select id="sDelay"></select></div>
+      <div class="row"><label for="sSens">Sensibilité</label><select id="sSens"></select></div>
+      <div class="row"><label for="sFilter">Garder</label><select id="sFilter"></select></div>
+      <div class="row"><label for="sStop">Arrêt automatique</label><input type="time" id="sStop"></div>
+    </div>
+    <div id="lastNight"></div>
+    <div class="card small">
+      <h2>Avant de dormir</h2>
+      <ul class="tips" style="padding-left:18px;margin:0">
+        <li><b>Branchez l'iPhone</b> et posez-le à 1–2 m du lit, bas du téléphone vers le lit.</li>
+        <li><b>Laissez l'écran allumé, ne verrouillez pas</b> : Safari coupe le micro quand l'écran se verrouille. L'app passe en écran noir.</li>
+        <li>Activez <b>Ne pas déranger</b>.</li>
+        <li>Si l'écran s'éteint quand même : Réglages › Luminosité et affichage › Verrouillage automatique › <b>Jamais</b> (à remettre le matin).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="live" class="hidden">
+    <h1>Nuit en cours</h1>
+    <div id="interrupted" class="banner hidden">L'écoute a été interrompue (écran verrouillé ou appel).<br><button class="btn warn" id="bResume" style="margin:10px 0 0">Reprendre l'écoute</button></div>
+    <div class="center"><span class="pill"><span class="dot" id="lDot"></span><span id="lStatus">À l'écoute</span></span></div>
+    <div class="timer" id="lTimer">0:00:00</div>
+    <p class="center mute" id="lSince"></p>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between"><b>Niveau sonore</b><span class="mute" id="lDb">– dB</span></div>
+      <div class="meter"><i id="mBar" style="width:0"></i><u id="mFloor"></u><s id="mTh"></s></div>
+      <div class="legend"><span>▏blanc : bruit de fond</span><span style="color:var(--acc)">▏violet : seuil de déclenchement</span></div>
+    </div>
+    <div class="grid">
+      <div class="tile"><b id="lKept">0</b><span>enregistrements gardés</span></div>
+      <div class="tile"><b id="lIgn">0</b><span>bruits ignorés</span></div>
+    </div>
+    <div class="card" id="lRecent"><h2>Derniers sons</h2><p class="mute small">Rien pour l'instant.</p></div>
+    <button class="btn sec" id="bDark">☾ Écran noir</button>
+    <button class="btn warn" id="bStop">☀︎ Arrêter et voir le rapport</button>
+    <p class="mute small center" id="lAuto"></p>
+  </div>
+</section>
+
+<!-- ======================= RAPPORTS ======================= -->
+<section id="v-reports" class="hidden">
+  <h1>Rapports</h1>
+  <div id="trend"></div>
+  <div id="nights"></div>
+</section>
+
+<section id="v-report" class="hidden"></section>
+
+<!-- ======================= RÉGLAGES ======================= -->
+<section id="v-settings" class="hidden">
+  <h1>Réglages</h1>
+  <div class="card">
+    <h2>Tester la détection</h2>
+    <p class="mute small">Posez l'iPhone à sa place pour la nuit, parlez depuis le lit à voix normale, puis faites un bruit (porte, toux) pour vérifier qu'il est ignoré. Rien n'est enregistré.</p>
+    <button class="btn sec" id="bTest">▶︎ Démarrer le test</button>
+    <div id="testBox" class="hidden">
+      <div class="meter"><i id="tBar" style="width:0"></i><u id="tFloor"></u><s id="tTh"></s></div>
+      <div class="verdict" id="tVerdict"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Sensibilité</h2>
+    <div class="seg" id="segSens"></div>
+    <p class="mute small" id="sensDetail"></p>
+    <h2 style="margin-top:14px">Garder</h2>
+    <div class="seg" id="segFilter"></div>
+    <p class="mute small" id="filterDetail"></p>
+  </div>
+  <div class="card" style="padding:6px 14px">
+    <div class="row"><label for="sBoost">Amplifier les murmures</label><input type="checkbox" id="sBoost" style="width:24px;height:24px"></div>
+    <div class="row"><label for="sKeep">Conserver les nuits</label><select id="sKeep"><option value="7">7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option><option value="90">90 jours</option><option value="0">Toujours</option></select></div>
+    <div class="row"><label>Espace utilisé</label><span class="mute" id="sUsed">–</span></div>
+  </div>
+  <div class="card small">
+    <h2>Bon à savoir</h2>
+    <ul class="tips" style="padding-left:18px;margin:0">
+      <li><b>Ajoutez Noctua à l'écran d'accueil</b> (bouton Partager › Sur l'écran d'accueil) : sinon Safari peut effacer les enregistrements au bout de 7 jours sans visite.</li>
+      <li>Pour ne pas avoir à autoriser le micro à chaque fois : Réglages › Safari › Micro › Autoriser.</li>
+      <li>Tout reste sur l'iPhone : aucun son n'est envoyé sur internet.</li>
+      <li>Le tri voix/bruit se fait par analyse de la hauteur de la voix (les voix, cris et pleurs sont « voisés », les claquements, moteurs et frottements ne le sont pas).</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<nav class="tabs noprint">
+  <button data-tab="night" class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 2.5a9.5 9.5 0 1 0 6.5 13.6A8 8 0 0 1 15 2.5z"/></svg>Nuit</button>
+  <button data-tab="reports"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="6" width="4" height="15" rx="1"/><rect x="17" y="9" width="4" height="12" rx="1"/></svg>Rapports</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="5" width="18" height="2.4" rx="1.2"/><rect x="3" y="11" width="18" height="2.4" rx="1.2"/><rect x="3" y="17" width="18" height="2.4" rx="1.2"/><circle cx="8" cy="6.2" r="2.6"/><circle cx="15" cy="12.2" r="2.6"/><circle cx="10" cy="18.2" r="2.6"/></svg>Réglages</button>
+</nav>
+
+<div id="dark" class="hidden"><b id="dClock">00:00</b><p id="dInfo">Noctua écoute · touchez pour afficher</p></div>
+<audio id="player" playsinline></audio>
+
+<script>
+{
+/* ============================================================
+   Constantes
+   ============================================================ */
+const SENS = {
+  low:    {label:'Faible',  detail:'Seulement les sons forts et prolongés (cris, paroles fortes).', margin:20, abs:-36, minDur:1.0,  post:3},
+  normal: {label:'Normale', detail:'Paroles à voix normale. Recommandé.',                          margin:14, abs:-45, minDur:0.6,  post:4},
+  high:   {label:'Élevée',  detail:'Capte aussi les murmures. Plus de faux positifs.',              margin:9,  abs:-53, minDur:0.35, post:5}
+};
+const FILTERS = {
+  voice: {label:'Voix, cris, pleurs', detail:'Les bruits (porte, voiture, ventilateur, frottements) sont écartés. Recommandé pour les terreurs nocturnes.'},
+  body:  {label:'Voix + ronflements', detail:'Garde aussi les ronflements et sons graves réguliers.'},
+  all:   {label:'Tous les sons',      detail:'Garde tout ce qui dépasse le seuil.'}
+};
+const CAT = {
+  shout:  {label:'Cris',       color:'#ff5c66', voice:true},
+  speech: {label:'Parole',     color:'#5c9eff', voice:true},
+  snore:  {label:'Ronflement', color:'#5fd39a', voice:false},
+  noise:  {label:'Bruit',      color:'#8c8c99', voice:false}
+};
+const SR = 16000;            // fréquence des enregistrements
+const PRE_ROLL = 3;          // secondes gardées avant le déclenchement
+const MAX_EVENT = 180;       // durée max d'un enregistrement (s)
+const BUCKET = 10;           // résolution de la courbe de la nuit (s)
+const PHASE_GAP = 300;       // 5 min : enregistrements regroupés en une phase
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const hm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const hms = t => { const d = new Date(t); return hm(t) + ':' + pad(d.getSeconds()); };
+const dur = s => {
+  s = Math.round(s);
+  if (s < 60) return s + ' s';
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  if (h) return h + ' h ' + pad(m);
+  return m < 5 && r ? m + ' min ' + r + ' s' : m + ' min';
+};
+const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+const DAYS = ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+const MONTHS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const dayName = d => DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
+function nightName(start) {
+  const a = new Date(start);
+  if (a.getHours() < 12) a.setDate(a.getDate() - 1);
+  const b = new Date(a); b.setDate(b.getDate() + 1);
+  return 'Nuit du ' + dayName(a) + ' au ' + dayName(b);
+}
+
+/* ============================================================
+   Réglages (localStorage)
+   ============================================================ */
+const DEFAULTS = {sens:'normal', filter:'voice', delay:15, stop:'07:30', boost:true, keep:30};
+let S = {...DEFAULTS};
+try { S = {...DEFAULTS, ...JSON.parse(localStorage.getItem('noctua.settings') || '{}')}; } catch (e) {}
+const saveSettings = () => { try { localStorage.setItem('noctua.settings', JSON.stringify(S)); } catch (e) {} };
+
+/* ============================================================
+   Stockage (IndexedDB) : nuits + clips audio
+   ============================================================ */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('noctua', 1);
+      r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('sessions', {keyPath:'id'}); d.createObjectStore('clips'); };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  run(store, mode, fn) {
+    return new Promise((res, rej) => {
+      if (!this.db) return rej(new Error('db'));
+      const t = this.db.transaction(store, mode), q = fn(t.objectStore(store));
+      let out; if (q) q.onsuccess = () => out = q.result;
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  },
+  putSession: s => DB.run('sessions', 'readwrite', st => st.put(s)),
+  sessions: () => DB.run('sessions', 'readonly', st => st.getAll()),
+  delSession: id => DB.run('sessions', 'readwrite', st => st.delete(id)),
+  putClip: (id, buf) => DB.run('clips', 'readwrite', st => st.put(buf, id)),
+  getClip: id => DB.run('clips', 'readonly', st => st.get(id)),
+  delClip: id => DB.run('clips', 'readwrite', st => st.delete(id))
+};
+let sessions = [];
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+/* ============================================================
+   Détecteur à seuil adaptatif
+   ============================================================ */
+class Detector {
+  constructor(sens) {
+    this.c = SENS[sens]; this.floor = -60; this.cal = []; this.ready = false;
+    this.inEvent = false; this.aboveSince = null; this.lastAbove = -1; this.lastLoud = 0; this.evStart = 0; this.evMin = 0;
+  }
+  get threshold() { return Math.max(this.floor + this.c.margin, this.c.abs); }
+  calibrate(l) {
+    this.cal.push(l);
+    if (this.cal.length >= 25) { const s = this.cal.sort((a, b) => a - b); this.floor = Math.max(-80, s[s.length >> 1]); this.ready = true; this.cal = []; }
+  }
+  updateFloor(l, rate) {
+    l = Math.max(l, -90);
+    this.floor += (l - this.floor) * (l < this.floor ? 0.03 : 0.0025) * rate;
+    this.floor = Math.max(this.floor, -80);
+  }
+  observe(l) { if (!this.ready) return this.calibrate(l); if (l < this.threshold) this.updateFloor(l, 1); }
+  process(l, t) {
+    if (!this.ready) { this.calibrate(l); return 'none'; }
+    const th = this.threshold;
+    if (!this.inEvent) {
+      if (l >= th) {
+        if (this.aboveSince === null) this.aboveSince = t;
+        this.lastAbove = t;
+        if (t - this.aboveSince >= this.c.minDur) {
+          this.inEvent = true; this.evStart = this.aboveSince; this.lastLoud = t; this.evMin = l; this.aboveSince = null;
+          return 'start';
+        }
+      } else {
+        if (this.aboveSince !== null && t - this.lastAbove > 0.35) this.aboveSince = null;
+        if (this.aboveSince === null) this.updateFloor(l, 1);
+      }
+      return 'none';
+    }
+    this.evMin = Math.min(this.evMin, l);
+    if (l >= th - 4) this.lastLoud = t;
+    this.updateFloor(l, 0.15);
+    const forced = t - this.evStart >= MAX_EVENT;
+    if (t - this.lastLoud >= this.c.post || forced) {
+      this.inEvent = false;
+      if (forced && this.evMin > this.floor + 3) this.floor = this.evMin; // son continu : nouveau bruit de fond
+      return 'end';
+    }
+    return 'active';
+  }
+}
+
+/* ============================================================
+   Analyse voix / bruit (hauteur de voix par autocorrélation)
+   ============================================================ */
+function classify(x, thDb, peakDb, seconds) {
+  const N = 1024, HOP = 512, minL = 16, maxL = 320; // 50 à 1000 Hz
+  const loud = [];
+  for (let i = 0; i + N <= x.length; i += HOP) {
+    let e = 0; for (let k = 0; k < N; k++) e += x[i + k] * x[i + k];
+    if (10 * Math.log10(e / N + 1e-12) >= thDb - 8) loud.push(i);
+  }
+  if (!loud.length) return {cat:'noise', conf:0, f0:0};
+  const step = Math.max(1, Math.floor(loud.length / 60)); // 60 trames max : rapide même sur 3 min
+  let n = 0, voiced = 0; const f0s = [];
+  for (let j = 0; j < loud.length; j += step) {
+    const i = loud[j]; n++;
+    const r = new Float32Array(maxL + 1); let best = 0;
+    for (let L = minL; L <= maxL; L++) {
+      let num = 0, e1 = 0, e2 = 0;
+      for (let k = 0; k < N - L; k++) { const a = x[i + k], b = x[i + k + L]; num += a * b; e1 += a * a; e2 += b * b; }
+      r[L] = num / Math.sqrt(e1 * e2 + 1e-12); if (r[L] > best) best = r[L];
+    }
+    if (best > 0.55) {
+      let L = minL; while (L < maxL && !(r[L] >= best * 0.9 && r[L] >= r[L - 1] && r[L] >= r[L + 1])) L++; // évite les erreurs d'octave
+      voiced++; f0s.push(SR / L);
+    }
+  }
+  const ratio = voiced / n;
+  if (ratio < 0.3 || !f0s.length) return {cat:'noise', conf:1 - ratio, f0:0};
+  f0s.sort((a, b) => a - b);
+  const q = p => f0s[Math.min(f0s.length - 1, Math.floor(p * f0s.length))];
+  const f0 = q(0.5), spread = 12 * Math.log2(q(0.75) / q(0.25));
+  if (spread < 0.35 && seconds > 4) return {cat:'noise', conf:0.6, f0};       // son tonal fixe : moteur, bip
+  if (f0 < 85) return {cat:'snore', conf:ratio, f0};
+  const shout = f0 >= 330 || (peakDb > -14 && f0 >= 250);
+  return {cat: shout ? 'shout' : 'speech', conf:ratio, f0};
+}
+const keepFor = (cat, filter) => filter === 'all' || CAT[cat].voice || (filter === 'body' && cat === 'snore');
+
+/* ============================================================
+   Encodage WAV 16 bits mono (avec amplification douce)
+   ============================================================ */
+function wav(x, boost) {
+  const b = new ArrayBuffer(44 + x.length * 2), v = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + x.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, SR, true);
+  v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) {
+    const s = boost ? Math.tanh(x[i] * 4) : Math.max(-1, Math.min(1, x[i]));
+    v.setInt16(44 + i * 2, s * 32767, true);
+  }
+  return b;
+}
+
+/* ============================================================
+   Enregistreur de nuit
+   ============================================================ */
+const R = {
+  running:false, test:false, ctx:null, stream:null, node:null, src:null, sink:null,
+  det:null, session:null, ring:[], ringLen:0, cur:null, dsPos:0, sr:48000,
+  start:0, listenFrom:0, stopAt:0, lastBlock:0, gapStart:0, bucket:null,
+  kept:0, ignored:0, recent:[], level:-90, wake:null, lastUi:0, testResult:null, capturing:false
+};
+
+async function acquireAudio() {
+  R.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:1}});
+  if (!R.ctx || R.ctx.state === 'closed') R.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await R.ctx.resume();
+  R.sr = R.ctx.sampleRate; R.dsPos = 0;
+  R.src = R.ctx.createMediaStreamSource(R.stream);
+  R.node = R.ctx.createScriptProcessor(4096, 1, 1);
+  R.sink = R.ctx.createGain(); R.sink.gain.value = 0;
+  R.node.onaudioprocess = e => onBlock(e.inputBuffer.getChannelData(0));
+  R.src.connect(R.node); R.node.connect(R.sink); R.sink.connect(R.ctx.destination);
+  R.stream.getAudioTracks().forEach(t => t.onended = () => { if (R.running) showInterrupted(true); });
+  R.lastBlock = Date.now();
+}
+
+function releaseAudio() {
+  try { R.src && R.src.disconnect(); R.node && R.node.disconnect(); R.sink && R.sink.disconnect(); } catch (e) {}
+  if (R.node) R.node.onaudioprocess = null;
+  R.stream && R.stream.getTracks().forEach(t => t.stop());
+  R.stream = R.src = R.node = R.sink = null;
+}
+
+async function startNight(test) {
+  if (R.running) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return alertBox("Ce navigateur ne donne pas accès au micro. Ouvrez Noctua dans Safari, à son adresse https.");
+  }
+  try { await acquireAudio(); }
+  catch (e) { return alertBox("Micro refusé ou indisponible. Autorisez-le : Réglages › Safari › Micro › Autoriser, puis rechargez la page."); }
+  const now = Date.now();
+  R.test = test; R.running = true; R.start = now;
+  R.listenFrom = test ? now : now + S.delay * 60000;
+  R.stopAt = test ? 0 : nextStop(now);
+  R.det = new Detector(S.sens); R.ring = []; R.ringLen = 0; R.cur = null; R.bucket = null;
+  R.kept = 0; R.ignored = 0; R.recent = []; R.testResult = null; R.gapStart = 0;
+  R.session = test ? null : {id:uid(), start:now, end:null, listenFrom:R.listenFrom, sens:S.sens, filter:S.filter, events:[], levels:[], gaps:[], floor:null};
+  if (R.session) { sessions.unshift(R.session); save(); }
+  await keepAwake();
+  render();
+}
+
+function nextStop(now) {
+  if (!S.stop) return 0;
+  const [h, m] = S.stop.split(':').map(Number), d = new Date(now);
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() <= now + 30 * 60000) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+async function stopNight() {
+  if (!R.running) return;
+  if (R.cur) finishEvent();
+  flushBucket(true);
+  closeGap();
+  releaseAudio();
+  R.running = false; R.capturing = false;
+  releaseWake(); hideDark();
+  const s = R.session; R.session = null;
+  if (s) { s.end = Date.now(); s.floor = R.det.floor; await save(s); }
+  const wasTest = R.test; R.test = false;
+  render();
+  if (s && !wasTest) openReport(s.id);
+}
+
+let pendingSave = Promise.resolve();
+function save(s) {
+  s = s || R.session;
+  if (!s) return Promise.resolve();
+  pendingSave = pendingSave.then(() => DB.putSession(JSON.parse(JSON.stringify(s)))).catch(() => {});
+  return pendingSave;
+}
+
+/* ---------- traitement de chaque bloc audio (~85 ms) ---------- */
+function downsample(x) {
+  const r = R.sr / SR, out = [];
+  while (R.dsPos + r <= x.length) {
+    const a = Math.max(0, Math.floor(R.dsPos)), b = Math.max(a + 1, Math.floor(R.dsPos + r));
+    let s = 0; for (let k = a; k < b; k++) s += x[k];
+    out.push(s / (b - a)); R.dsPos += r;
+  }
+  R.dsPos -= x.length;
+  return Float32Array.from(out);
+}
+
+function onBlock(x) {
+  if (!R.running) return;
+  const now = Date.now();
+  if (R.gapStart) closeGap();
+  R.lastBlock = now;
+  let e = 0, pk = 0;
+  for (let i = 0; i < x.length; i++) { const v = x[i]; e += v * v; const a = v < 0 ? -v : v; if (a > pk) pk = a; }
+  const db = 10 * Math.log10(e / x.length + 1e-14), pdb = 20 * Math.log10(pk + 1e-7);
+  R.level = db;
+  const ds = downsample(x);
+
+  if (R.session) {
+    if (!R.bucket) R.bucket = {t:now, p:0, n:0, pk:-120};
+    R.bucket.p += Math.pow(10, db / 10); R.bucket.n++; R.bucket.pk = Math.max(R.bucket.pk, pdb);
+    flushBucket(false, now);
+  }
+
+  if (R.cur) {
+    R.cur.chunks.push(ds); R.cur.len += ds.length; R.cur.peak = Math.max(R.cur.peak, pdb);
+  } else {
+    R.ring.push({ds, t:now, pk:pdb}); R.ringLen += ds.length;
+    while (R.ringLen > PRE_ROLL * SR && R.ring.length > 1) R.ringLen -= R.ring.shift().ds.length;
+  }
+
+  if (now < R.listenFrom) R.det.observe(db);
+  else {
+    const out = R.det.process(db, (now - R.start) / 1000);
+    if (out === 'start') beginEvent();
+    else if (out === 'end') finishEvent();
+  }
+  R.capturing = !!R.cur;
+
+  if (R.stopAt && now >= R.stopAt) { stopNight(); return; }
+  if (now - R.lastUi > 200) { R.lastUi = now; liveUi(); }
+}
+
+function flushBucket(force, now = Date.now()) {
+  const b = R.bucket, s = R.session;
+  if (!b || !s || !b.n) return;
+  if (!force && now - b.t < BUCKET * 1000) return;
+  s.levels.push({t:Math.round((b.t - s.start) / 1000), avg:+(10 * Math.log10(b.p / b.n + 1e-14)).toFixed(1), pk:+b.pk.toFixed(1)});
+  R.bucket = null;
+  if (s.levels.length % 30 === 0) save(); // sauvegarde de sécurité toutes les ~5 min
+}
+
+function beginEvent() {
+  R.cur = {id:uid(), start:R.ring.length ? R.ring[0].t : Date.now(), chunks:R.ring.map(r => r.ds), len:R.ringLen, peak:Math.max(-120, ...R.ring.map(r => r.pk))};
+  R.ring = []; R.ringLen = 0;
+}
+
+function finishEvent() {
+  const c = R.cur; R.cur = null;
+  if (!c) return;
+  const x = new Float32Array(c.len); let o = 0;
+  for (const ch of c.chunks) { x.set(ch, o); o += ch.length; }
+  const seconds = x.length / SR, th = R.det.threshold;
+  const res = classify(x, th, c.peak, seconds);
+  const filter = R.session ? R.session.filter : S.filter;
+  const kept = keepFor(res.cat, filter);
+  // Heure et durée de la partie réellement sonore (sans le pré-enregistrement ni le silence final).
+  const onset = Math.max(c.start, R.start + R.det.evStart * 1000);
+  const active = Math.max(R.det.c.minDur, R.det.lastLoud - R.det.evStart);
+  const ev = {id:c.id, start:onset, dur:+active.toFixed(1), clip:+seconds.toFixed(1), peak:+c.peak.toFixed(1), cat:res.cat, conf:+res.conf.toFixed(2), f0:Math.round(res.f0), kept, star:false, note:''};
+  if (kept) R.kept++; else R.ignored++;
+  R.recent.unshift(ev); R.recent = R.recent.slice(0, 6);
+  if (R.test) { R.testResult = ev; return; }
+  R.session.events.push(ev);
+  if (kept) DB.putClip(ev.id, wav(x, S.boost)).catch(() => { ev.kept = false; });
+  save();
+}
+
+/* ---------- coupures (écran verrouillé, appel) ---------- */
+function closeGap() {
+  if (!R.gapStart) return;
+  if (R.session && Date.now() - R.gapStart > 20000) R.session.gaps.push([R.gapStart, Date.now()]);
+  R.gapStart = 0; showInterrupted(false);
+}
+setInterval(() => {
+  if (!R.running) return;
+  const now = Date.now();
+  if (now - R.lastBlock > 15000 && !R.gapStart) {
+    R.gapStart = R.lastBlock; if (R.cur) finishEvent();
+    showInterrupted(true);
+  }
+  if (R.stopAt && now >= R.stopAt) stopNight();
+  if (R.ctx && R.ctx.state !== 'running') R.ctx.resume().catch(() => {});
+  tick();
+}, 1000);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && R.running) {
+    keepAwake();
+    if (R.ctx && R.ctx.state !== 'running') R.ctx.resume().catch(() => {});
+    const live = R.stream && R.stream.getAudioTracks().some(t => t.readyState === 'live');
+    if (!live) showInterrupted(true);
+  }
+});
+
+async function resumeListening() {
+  releaseAudio();
+  try { await acquireAudio(); R.det.ready = false; showInterrupted(false); }
+  catch (e) { alertBox("Impossible de relancer le micro. Rechargez la page si besoin : la nuit déjà enregistrée est conservée."); }
+}
+
+/* ---------- écran allumé ---------- */
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) { R.wake = await navigator.wakeLock.request('screen'); return true; } } catch (e) {}
+  return false;
+}
+function releaseWake() { try { R.wake && R.wake.release(); } catch (e) {} R.wake = null; }
+
+/* ============================================================
+   Interface — nuit en cours
+   ============================================================ */
+const dbX = d => Math.max(0, Math.min(100, (d + 80) / 75 * 100));
+function liveUi() {
+  if (document.visibilityState !== 'visible') return;
+  const th = R.det ? R.det.threshold : -45, fl = R.det ? R.det.floor : -60;
+  const set = (bar, f, t) => { $(bar).style.width = dbX(R.level) + '%'; $(f).style.left = dbX(fl) + '%'; $(t).style.left = dbX(th) + '%'; $(t).style.background = R.capturing ? 'var(--red)' : 'var(--acc)'; };
+  if (R.test) {
+    set('#tBar', '#tFloor', '#tTh');
+    const r = R.testResult;
+    $('#tVerdict').innerHTML = R.capturing
+      ? '<div><div class="big" style="color:var(--red)">●</div><p>Son détecté… analyse à la fin du son</p></div>'
+      : r ? `<div><div class="big" style="color:${r.kept ? 'var(--green)' : 'var(--mute)'}">${r.kept ? '✓' : '✕'}</div><p><b>${r.kept ? 'Serait enregistré' : 'Serait ignoré'} : ${CAT[r.cat].label}</b><br><span class="mute small">${dur(r.dur)}${r.f0 ? ' · voix ≈ ' + r.f0 + ' Hz' : ''}</span></p></div>`
+      : `<div><div class="big">👂</div><p>${R.det && R.det.ready ? 'À l\'écoute… parlez !' : 'Calibrage du bruit de fond…'}</p></div>`;
+    return;
+  }
+  set('#mBar', '#mFloor', '#mTh');
+  $('#lDb').textContent = Math.round(R.level) + ' dB';
+  $('#lKept').textContent = R.kept; $('#lIgn').textContent = R.ignored;
+  const waiting = Date.now() < R.listenFrom;
+  $('#lDot').style.background = R.capturing ? 'var(--red)' : waiting ? 'var(--orange)' : 'var(--green)';
+  $('#lStatus').textContent = R.capturing ? 'Enregistrement en cours…' : waiting ? 'Endormissement · écoute dès ' + hm(R.listenFrom) : 'À l\'écoute';
+  $('#lRecent').innerHTML = '<h2>Derniers sons</h2>' + (R.recent.length ? R.recent.map(e =>
+    `<div style="display:flex;gap:10px;padding:4px 0;font-size:15px"><span style="color:${e.kept ? CAT[e.cat].color : 'var(--mute)'}">●</span><span style="font-variant-numeric:tabular-nums">${hms(e.start)}</span><span${e.kept ? '' : ' class="mute"'}>${CAT[e.cat].label}</span><span class="mute" style="margin-left:auto">${e.kept ? dur(e.dur) : 'ignoré'}</span></div>`).join('')
+    : '<p class="mute small">Rien pour l\'instant.</p>');
+}
+function tick() {
+  if (!R.running || R.test) return;
+  const s = Math.floor((Date.now() - R.start) / 1000);
+  $('#lTimer').textContent = Math.floor(s / 3600) + ':' + pad(Math.floor(s % 3600 / 60)) + ':' + pad(s % 60);
+  const d = new Date();
+  $('#dClock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  $('#dInfo').textContent = (R.gapStart ? '⚠︎ écoute interrompue · ' : 'Noctua écoute · ') + plural(R.kept, 'enregistrement') + ' · touchez pour afficher';
+  if (Date.now() - lastTouch > 60000 && $('#dark').classList.contains('hidden') && !R.gapStart) showDark();
+}
+function showInterrupted(on) {
+  $('#interrupted').classList.toggle('hidden', !on || R.test);
+  if (on) hideDark();
+}
+let lastTouch = Date.now();
+addEventListener('pointerdown', () => lastTouch = Date.now(), true);
+const showDark = () => $('#dark').classList.remove('hidden');
+const hideDark = () => { $('#dark').classList.add('hidden'); lastTouch = Date.now(); };
+
+/* ============================================================
+   Rapport
+   ============================================================ */
+function phasesOf(s) {
+  const kept = s.events.filter(e => e.kept).sort((a, b) => a.start - b.start), out = [];
+  let cur = [];
+  for (const e of kept) {
+    const last = cur[cur.length - 1];
+    if (last && e.start - (last.start + last.dur * 1000) > PHASE_GAP * 1000) { out.push(cur); cur = []; }
+    cur.push(e);
+  }
+  if (cur.length) out.push(cur);
+  return out.map((evs, i) => {
+    const start = evs[0].start, end = Math.max(...evs.map(e => e.start + e.dur * 1000));
+    const vocal = evs.reduce((a, e) => a + e.dur, 0), peak = Math.max(...evs.map(e => e.peak));
+    const cats = [...new Set(evs.map(e => e.cat))];
+    const intensity = peak > -18 || vocal > 60 ? 3 : peak > -30 || vocal > 20 ? 2 : 1;
+    return {n:i + 1, evs, start, end, vocal, peak, cats, intensity, main: cats.includes('shout') ? 'shout' : cats[0]};
+  });
+}
+const sEnd = s => s.end || (s.levels.length ? s.start + s.levels[s.levels.length - 1].t * 1000 : s.start);
+
+function summary(s, ph) {
+  const total = (sEnd(s) - s.start) / 1000;
+  if (!ph.length) return `Nuit calme : aucune vocalisation détectée pendant ${dur(total)} d'écoute.`;
+  const c = k => ph.filter(p => p.cats.includes(k)).length, parts = [];
+  if (c('shout')) parts.push(c('shout') + ' avec cris');
+  if (c('speech')) parts.push(c('speech') + ' avec paroles');
+  const pl = ph.length > 1;
+  let t = `${ph.length} phase${pl ? 's' : ''} de réveil détectée${pl ? 's' : ''}${parts.length ? ' (' + parts.join(', ') + ')' : ''}. `;
+  t += (pl ? 'Débuts : ' : 'Début à ') + ph.map(p => hm(p.start)).join(', ') + '. ';
+  const early = ph.filter(p => p.start < s.listenFrom + 3 * 3600000).length;
+  t += `${early} sur ${ph.length} dans les 3 premières heures de sommeil.`;
+  if (s.gaps.length) t += ` Attention : écoute interrompue ${plural(s.gaps.length, 'fois')}.`;
+  return t;
+}
+
+function timelineSvg(s, ph, w) {
+  const h = 170, top = 8, bot = 22, t0 = s.start, t1 = Math.max(sEnd(s), t0 + 600000), span = t1 - t0;
+  const X = t => ((t - t0) / span * w).toFixed(1), Y = d => (h - bot - Math.max(0, Math.min(75, d + 80)) / 75 * (h - bot - top)).toFixed(1);
+  let g = '';
+  for (const [a, b] of s.gaps) g += `<rect x="${X(a)}" y="${top}" width="${Math.max(2, X(b) - X(a))}" height="${h - bot - top}" fill="rgba(250,158,64,.18)"/>`;
+  for (const p of ph) g += `<rect x="${X(p.start - 60000)}" y="${top}" width="${Math.max(4, X(p.end + 60000) - X(p.start - 60000))}" height="${h - bot - top}" rx="3" fill="rgba(255,92,102,.2)"/>`;
+  if (s.levels.length) {
+    const st = Math.max(1, Math.floor(s.levels.length / Math.max(60, w / 2)));
+    let d = `M0,${h - bot}`;
+    for (let i = 0; i < s.levels.length; i += st) {
+      const ch = s.levels.slice(i, i + st);
+      d += ` L${X(t0 + ch[0].t * 1000)},${Y(Math.max(...ch.map(l => l.pk)))}`;
+    }
+    d += ` L${X(t0 + s.levels[s.levels.length - 1].t * 1000)},${h - bot} Z`;
+    g += `<path d="${d}" fill="url(#lg)"/>`;
+  }
+  if (s.listenFrom > s.start) g += `<line x1="${X(s.listenFrom)}" x2="${X(s.listenFrom)}" y1="${top}" y2="${h - bot}" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 3"/>`;
+  if (showIgnored) for (const e of s.events.filter(e => !e.kept)) g += `<circle cx="${X(e.start)}" cy="${Y(e.peak)}" r="3" fill="#777"/>`;
+  for (const e of s.events.filter(e => e.kept)) g += `<circle cx="${X(e.start)}" cy="${Y(e.peak)}" r="5.5" fill="${CAT[e.cat].color}" stroke="#07081a" stroke-width="1.5"/>`;
+  const step = span > 6 * 3600000 ? 2 : 1, hr = new Date(t0); hr.setMinutes(0, 0, 0); hr.setHours(hr.getHours() + 1);
+  let lastX = -99;
+  for (let t = hr.getTime(); t < t1; t += 3600000) {
+    if (new Date(t).getHours() % step) continue;
+    const x = +X(t); if (x < 14 || x > w - 14 || x - lastX < 34) continue; lastX = x;
+    g += `<line x1="${x}" x2="${x}" y1="${top}" y2="${h - bot}" stroke="rgba(255,255,255,.07)"/><text x="${x}" y="${h - 6}" text-anchor="middle">${pad(new Date(t).getHours())}:00</text>`;
+  }
+  return `<svg width="${w}" height="${h}" role="img" aria-label="Déroulé de la nuit"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8c80ff" stop-opacity=".6"/><stop offset="1" stop-color="#8c80ff" stop-opacity=".05"/></linearGradient></defs>${g}</svg>`;
+}
+
+function hourly(s) {
+  const kept = s.events.filter(e => e.kept); if (!kept.length) return '';
+  const h0 = new Date(s.start); h0.setMinutes(0, 0, 0);
+  const hours = []; for (let t = h0.getTime(); t < sEnd(s); t += 3600000) hours.push(t);
+  const bins = hours.map(t => { const b = {}; kept.filter(e => e.start >= t && e.start < t + 3600000).forEach(e => b[e.cat] = (b[e.cat] || 0) + e.dur); return b; });
+  const max = Math.max(1, ...bins.map(b => Object.values(b).reduce((a, v) => a + v, 0)));
+  return `<div class="card"><h2>Répartition par heure</h2><p class="mute small">Durée des vocalisations enregistrées dans chaque heure (max ${dur(max)})</p><div class="bars">${bins.map((b, i) =>
+    `<div><em>${pad(new Date(hours[i]).getHours())}h</em>${Object.entries(b).map(([c, v]) => `<span style="height:${(v / max * 86).toFixed(1)}%;background:${CAT[c].color}"></span>`).join('')}</div>`).join('')}</div></div>`;
+}
+
+let currentReport = null, showIgnored = false;
+
+function renderReport() {
+  const s = sessions.find(x => x.id === currentReport);
+  const el = $('#v-report');
+  if (!s) { el.innerHTML = '<button class="back noprint">‹ Rapports</button><p>Nuit introuvable.</p>'; el.querySelector('.back').onclick = () => tab('reports'); return; }
+  const ph = phasesOf(s), kept = s.events.filter(e => e.kept), ign = s.events.filter(e => !e.kept);
+  const vocal = kept.reduce((a, e) => a + e.dur, 0), longest = ph.reduce((a, p) => Math.max(a, (p.end - p.start) / 1000), 0);
+  const first = ph[0];
+  const legend = [...new Set(kept.map(e => e.cat))].map(c => `<span class="chip" style="background:${CAT[c].color}26;color:${CAT[c].color}">● ${CAT[c].label}</span>`).join(' ');
+  el.innerHTML = `
+    <button class="back noprint" id="rBack">‹ Rapports</button>
+    <p class="printonly mute small">Noctua · rapport de sommeil · enregistrement automatique des vocalisations nocturnes</p>
+    <h1 style="margin-top:4px">${esc(nightName(s.start))}</h1>
+    <p class="mute">${hm(s.start)} → ${hm(sEnd(s))} · ${dur((sEnd(s) - s.start) / 1000)} d'écoute</p>
+    <div class="card">${esc(summary(s, ph))}</div>
+    <div class="grid">
+      <div class="tile"><b style="color:var(--red)">${ph.length}</b><span>phases de réveil</span></div>
+      <div class="tile"><b>${kept.length}</b><span>enregistrements</span></div>
+      <div class="tile"><b>${first ? hm(first.start) : '—'}</b><span>${first ? 'premier réveil, ' + dur((first.start - s.listenFrom) / 1000) + ' après le début de l\'écoute' : 'premier réveil'}</span></div>
+      <div class="tile"><b>${dur(vocal)}</b><span>durée totale des vocalisations</span></div>
+      <div class="tile"><b>${ph.length ? dur(Math.max(longest, 1)) : '—'}</b><span>phase la plus longue</span></div>
+      <div class="tile"><b>${ign.length}</b><span>bruits ignorés (non enregistrés)</span></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Déroulé de la nuit</h2>
+        <button class="seg noprint" id="rIgn" style="border:0;padding:6px 10px;font-size:13px;min-height:36px;color:${showIgnored ? '#fff' : 'var(--mute)'};background:${showIgnored ? 'var(--acc)' : 'rgba(255,255,255,.08)'};border-radius:10px">Bruits ignorés</button></div>
+      <div id="tl" style="margin-top:10px"></div>
+      <div class="legend" style="margin-top:6px">${legend}<span><span style="display:inline-block;width:12px;height:9px;background:rgba(255,92,102,.35);border-radius:2px"></span> phase de réveil</span>${s.gaps.length ? '<span><span style="display:inline-block;width:12px;height:9px;background:rgba(250,158,64,.35);border-radius:2px"></span> écoute interrompue</span>' : ''}</div>
+    </div>
+    ${hourly(s)}
+    ${ph.length ? '' : '<div class="card center"><h2 style="color:var(--green)">Aucune phase de réveil détectée</h2><p class="mute small">Si un épisode a été manqué, passez la sensibilité sur « Élevée » ou gardez « Tous les sons ».</p></div>'}
+    ${ph.map(p => `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><div><h2 style="margin:0">Phase ${p.n}</h2><span class="mute small">${hm(p.start)} – ${hm(p.end)} · ${dur(Math.max(1, (p.end - p.start) / 1000))} · intensité ${['légère','modérée','forte'][p.intensity - 1]}</span></div>
+      <span style="letter-spacing:2px;color:var(--red)">${'▮'.repeat(p.intensity)}<span style="color:rgba(255,255,255,.15)">${'▮'.repeat(3 - p.intensity)}</span></span></div>
+      <div style="margin:8px 0 4px">${p.cats.map(c => `<span class="chip" style="background:${CAT[c].color}26;color:${CAT[c].color}">${CAT[c].label}</span>`).join(' ')}</div>
+      ${p.evs.map(e => evRow(e)).join('')}
+    </div>`).join('')}
+    ${showIgnored && ign.length ? `<div class="card"><h2>Bruits ignorés</h2><p class="mute small">Détectés mais non vocaux : l'audio n'a pas été conservé.</p>${ign.map(e => `<div style="display:flex;gap:10px;font-size:14px;padding:3px 0"><span style="font-variant-numeric:tabular-nums">${hms(e.start)}</span><span class="mute">${CAT[e.cat].label}</span><span class="mute" style="margin-left:auto">${dur(e.dur)}</span></div>`).join('')}</div>` : ''}
+    <div class="noprint" style="margin-top:6px">
+      <button class="btn" id="rPrint">Rapport PDF pour le médecin</button>
+      ${kept.length ? '<button class="btn sec" id="rShare">Partager les enregistrements audio</button>' : ''}
+      <button class="btn sec" id="rDel" style="color:#ff9aa0">Supprimer cette nuit</button>
+    </div>
+    <p class="mute small">Réglages : sensibilité ${SENS[s.sens].label.toLowerCase()}, « ${FILTERS[s.filter].label} »${s.floor != null ? ', bruit de fond ' + Math.round(s.floor) + ' dB' : ''}. Document non diagnostique.</p>`;
+  const draw = () => { const box = $('#tl'); if (box) box.innerHTML = timelineSvg(s, ph, Math.max(260, box.clientWidth)); };
+  draw();
+  $('#rBack').onclick = () => tab('reports');
+  $('#rIgn').onclick = () => { showIgnored = !showIgnored; renderReport(); };
+  $('#rPrint').onclick = () => { try { window.print(); } catch (e) { alertBox("Impression indisponible : utilisez Partager › Imprimer dans Safari."); } };
+  if ($('#rShare')) $('#rShare').onclick = () => shareClips(s);
+  $('#rDel').onclick = () => confirmBox('Supprimer cette nuit et ses enregistrements ?', async () => { await deleteSession(s); tab('reports'); });
+  el.querySelectorAll('[data-play]').forEach(b => b.onclick = () => play(b.dataset.play, b));
+  el.querySelectorAll('[data-star]').forEach(b => b.onclick = () => { const e = s.events.find(x => x.id === b.dataset.star); e.star = !e.star; save(s); renderReport(); });
+  el.querySelectorAll('[data-note]').forEach(b => b.onclick = () => { const n = $('#n-' + b.dataset.note); n.classList.toggle('hidden'); n.querySelector('input').focus(); });
+  el.querySelectorAll('.note input').forEach(inp => inp.onchange = () => { const e = s.events.find(x => x.id === inp.dataset.id); e.note = inp.value.trim(); save(s); });
+  el.querySelectorAll('[data-delclip]').forEach(b => b.onclick = () => confirmBox('Supprimer cet enregistrement ?', async () => {
+    const id = b.dataset.delclip; s.events = s.events.filter(x => x.id !== id); await DB.delClip(id).catch(() => {}); await save(s); renderReport();
+  }));
+  reportRO.disconnect(); reportRO.observe($('#tl'));
+  reportDraw = draw;
+}
+let reportDraw = () => {};
+const reportRO = new ResizeObserver(() => reportDraw());
+
+function evRow(e) {
+  const c = CAT[e.cat];
+  return `<div class="ev">
+    <button class="play" data-play="${e.id}" aria-label="Écouter" style="background:${c.color}2e;color:${c.color}">
+      <svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="none" stroke="${c.color}" stroke-width="3" stroke-dasharray="132" stroke-dashoffset="132" transform="rotate(-90 23 23)" class="prog"/></svg><span class="pi">▶︎</span></button>
+    <div><div class="t">${hms(e.start)} ${e.star ? '<span style="color:#ffd34a">★</span>' : ''}</div><div class="m" style="color:${c.color}">${c.label} · ${dur(e.dur)}</div></div>
+    <div class="act">
+      <button class="ic${e.star ? ' on' : ''}" data-star="${e.id}" aria-label="Favori">★</button>
+      <button class="ic" data-note="${e.id}" aria-label="Note">✎</button>
+      <button class="ic" data-delclip="${e.id}" aria-label="Supprimer">🗑︎</button>
+    </div></div>
+    <div class="note${e.note ? '' : ' hidden'}" id="n-${e.id}">${e.note ? '<span class="printonly">Note : ' + esc(e.note) + '</span>' : ''}<input class="noprint" data-id="${e.id}" value="${esc(e.note)}" placeholder="Note (ex. : s'est assise dans le lit)"></div>`;
+}
+
+/* ---------- lecture ---------- */
+const player = $('#player'); let playing = null, playUrl = null;
+async function play(id, btn) {
+  if (playing === id) { stopPlay(); return; }
+  stopPlay();
+  const buf = await DB.getClip(id).catch(() => null);
+  if (!buf) return alertBox("Enregistrement introuvable.");
+  playUrl = URL.createObjectURL(new Blob([buf], {type:'audio/wav'}));
+  player.src = playUrl; playing = id;
+  btn.querySelector('.pi').textContent = '■';
+  player.ontimeupdate = () => { const p = player.duration ? player.currentTime / player.duration : 0; btn.querySelector('.prog').style.strokeDashoffset = (132 * (1 - p)).toFixed(1); };
+  player.onended = stopPlay;
+  player.play().catch(() => stopPlay());
+}
+function stopPlay() {
+  player.pause(); playing = null;
+  if (playUrl) URL.revokeObjectURL(playUrl); playUrl = null;
+  document.querySelectorAll('.play .pi').forEach(p => p.textContent = '▶︎');
+  document.querySelectorAll('.play .prog').forEach(p => p.style.strokeDashoffset = 132);
+}
+
+/* ---------- partage ---------- */
+async function shareClips(s) {
+  const kept = s.events.filter(e => e.kept), files = [];
+  for (const e of kept) {
+    const buf = await DB.getClip(e.id).catch(() => null);
+    if (!buf) continue;
+    const d = new Date(e.start);
+    files.push(new File([buf], `Noctua ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}h${pad(d.getMinutes())}m${pad(d.getSeconds())} ${CAT[e.cat].label}.wav`, {type:'audio/wav'}));
+  }
+  if (!files.length) return alertBox("Aucun fichier audio trouvé.");
+  if (navigator.canShare && navigator.canShare({files})) {
+    try { await navigator.share({files, title: nightName(s.start)}); } catch (e) {}
+  } else {
+    alertBox("Le partage de fichiers n'est pas disponible ici. Touchez chaque lien pour l'ouvrir puis l'enregistrer :<br>" +
+      files.map(f => `<a href="${URL.createObjectURL(f)}" download="${esc(f.name)}" style="color:var(--acc)">${esc(f.name)}</a>`).join('<br>'), true);
+  }
+}
+
+async function deleteSession(s) {
+  for (const e of s.events) await DB.delClip(e.id).catch(() => {});
+  await DB.delSession(s.id).catch(() => {});
+  sessions = sessions.filter(x => x.id !== s.id);
+}
+
+/* ============================================================
+   Liste des nuits + tendance
+   ============================================================ */
+function strip(s, h = 12) {
+  const t0 = s.start, span = Math.max(1, sEnd(s) - t0);
+  return `<div class="strip" style="height:${h}px">${phasesOf(s).map(p => `<i style="left:${((p.start - t0) / span * 100).toFixed(1)}%;width:${Math.max(1.2, (p.end - p.start) / span * 100).toFixed(1)}%;background:${CAT[p.main].color}"></i>`).join('')}</div>`;
+}
+function renderReports() {
+  const done = sessions.filter(s => s.end);
+  if (!done.length) {
+    $('#trend').innerHTML = '';
+    $('#nights').innerHTML = '<div class="card center"><h2>Aucune nuit enregistrée</h2><p class="mute">Lancez l\'écoute ce soir depuis l\'onglet Nuit.</p></div>';
+    return;
+  }
+  const last = done.slice(0, 14).reverse(), counts = last.map(s => phasesOf(s).length), max = Math.max(1, ...counts);
+  $('#trend').innerHTML = `<div class="card"><h2>Phases de réveil par nuit</h2><div class="bars" style="height:100px">${last.map((s, i) => {
+    const d = new Date(s.start); if (d.getHours() < 12) d.setDate(d.getDate() - 1);
+    return `<div><em>${d.getDate()}/${d.getMonth() + 1}</em><span style="height:${Math.max(counts[i] ? 8 : 2, counts[i] / max * 80)}%;background:${counts[i] ? 'var(--red)' : 'rgba(255,255,255,.15)'}"></span><em style="order:99;margin:0 0 3px">${counts[i]}</em></div>`;
+  }).join('')}</div></div>`;
+  $('#nights').innerHTML = done.map(s => {
+    const ph = phasesOf(s), k = s.events.filter(e => e.kept).length;
+    return `<button class="night" data-open="${s.id}" style="width:100%;text-align:left;font:inherit">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(nightName(s.start))}</b><span style="white-space:nowrap;font-size:13px;font-weight:600;color:${ph.length ? 'var(--red)' : 'var(--green)'}">${ph.length ? plural(ph.length, 'réveil') : 'calme'}</span></div>
+      ${strip(s)}<span class="mute small">${hm(s.start)} → ${hm(sEnd(s))} · ${dur((sEnd(s) - s.start) / 1000)} · ${plural(k, 'enregistrement')}</span></button>`;
+  }).join('');
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openReport(b.dataset.open));
+}
+function openReport(id) { currentReport = id; showIgnored = false; tab('report'); }
+
+function renderLastNight() {
+  const s = sessions.find(x => x.end);
+  if (!s) { $('#lastNight').innerHTML = ''; return; }
+  const ph = phasesOf(s);
+  $('#lastNight').innerHTML = `<button class="night" id="lnOpen" style="width:100%;text-align:left;font:inherit"><span class="mute small">Dernière nuit</span><br><b>${esc(nightName(s.start))}</b>${strip(s, 26)}
+    <span>${ph.length ? plural(ph.length, 'phase') + ' de réveil · ' + plural(s.events.filter(e => e.kept).length, 'enregistrement') : 'Nuit calme, aucun réveil détecté'}</span> <span class="mute">›</span></button>`;
+  $('#lnOpen').onclick = () => openReport(s.id);
+}
+
+/* ============================================================
+   Réglages
+   ============================================================ */
+function fillSettings() {
+  const opt = (sel, entries, val) => { $(sel).innerHTML = entries.map(([v, l]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${l}</option>`).join(''); };
+  opt('#sDelay', [[0, 'Aucun'], ...[5, 10, 15, 20, 30, 45, 60].map(m => [m, m + ' min'])], S.delay);
+  opt('#sSens', Object.entries(SENS).map(([k, v]) => [k, v.label]), S.sens);
+  opt('#sFilter', Object.entries(FILTERS).map(([k, v]) => [k, v.label]), S.filter);
+  $('#sStop').value = S.stop || '';
+  $('#sBoost').checked = S.boost; $('#sKeep').value = String(S.keep);
+  const seg = (sel, map, key, det) => {
+    $(sel).innerHTML = Object.entries(map).map(([k, v]) => `<button data-k="${k}" class="${S[key] === k ? 'on' : ''}">${v.label}</button>`).join('');
+    $(det).textContent = map[S[key]].detail;
+    $(sel).querySelectorAll('button').forEach(b => b.onclick = () => { if (R.running) return; S[key] = b.dataset.k; saveSettings(); fillSettings(); });
+  };
+  seg('#segSens', SENS, 'sens', '#sensDetail');
+  seg('#segFilter', FILTERS, 'filter', '#filterDetail');
+}
+$('#sDelay').onchange = e => { S.delay = +e.target.value; saveSettings(); };
+$('#sSens').onchange = e => { S.sens = e.target.value; saveSettings(); fillSettings(); };
+$('#sFilter').onchange = e => { S.filter = e.target.value; saveSettings(); fillSettings(); };
+$('#sStop').onchange = e => { S.stop = e.target.value; saveSettings(); };
+$('#sBoost').onchange = e => { S.boost = e.target.checked; saveSettings(); };
+$('#sKeep').onchange = e => { S.keep = +e.target.value; saveSettings(); };
+
+async function storageInfo() {
+  try {
+    const est = await navigator.storage.estimate();
+    $('#sUsed').textContent = (est.usage / 1048576).toFixed(1) + ' Mo';
+  } catch (e) { $('#sUsed').textContent = '–'; }
+}
+
+async function applyRetention() {
+  if (!S.keep) return;
+  const limit = Date.now() - S.keep * 86400000;
+  for (const s of sessions.filter(s => s.end && s.start < limit && !s.events.some(e => e.star))) await deleteSession(s);
+}
+
+/* ============================================================
+   Navigation, boîtes de dialogue, démarrage
+   ============================================================ */
+let current = 'night';
+function tab(t) {
+  current = t;
+  ['night', 'reports', 'report', 'settings'].forEach(v => $('#v-' + v).classList.toggle('hidden', v !== t));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === (t === 'report' ? 'reports' : t)));
+  if (t !== 'report') stopPlay();
+  render(); scrollTo(0, 0);
+}
+function render() {
+  const nightRunning = R.running && !R.test;
+  $('#idle').classList.toggle('hidden', nightRunning);
+  $('#live').classList.toggle('hidden', !nightRunning);
+  $('#bStart').disabled = R.running;
+  $('#bTest').textContent = R.running && R.test ? '■ Arrêter le test' : '▶︎ Démarrer le test';
+  $('#bTest').disabled = nightRunning;
+  $('#testBox').classList.toggle('hidden', !(R.running && R.test));
+  if (nightRunning) {
+    $('#lSince').textContent = 'Commencé à ' + hm(R.start);
+    $('#lAuto').textContent = R.stopAt ? 'Arrêt automatique à ' + hm(R.stopAt) : '';
+    liveUi(); tick();
+  }
+  if (current === 'night' && !nightRunning) { fillSettings(); renderLastNight(); }
+  if (current === 'reports') renderReports();
+  if (current === 'report') renderReport();
+  if (current === 'settings') { fillSettings(); storageInfo(); }
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+function alertBox(html, raw) { dialog(raw ? html : esc(html), [['OK', null]]); }
+function confirmBox(text, yes) { dialog(esc(text), [['Annuler', null], ['Confirmer', yes]]); }
+function dialog(html, buttons) {
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:30;padding:20px';
+  d.innerHTML = `<div class="card" style="max-width:360px;background:#16162c;margin:0"><p>${html}</p><div style="display:flex;gap:8px">${buttons.map((b, i) => `<button class="btn ${i === buttons.length - 1 ? '' : 'sec'}" data-i="${i}" style="margin:0">${b[0]}</button>`).join('')}</div></div>`;
+  d.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { d.remove(); const f = buttons[+b.dataset.i][1]; if (f) f(); });
+  document.body.appendChild(d);
+}
+
+$('#bStart').onclick = () => startNight(false);
+$('#bStop').onclick = () => confirmBox('Terminer la nuit et voir le rapport ?', stopNight);
+$('#bDark').onclick = showDark;
+$('#dark').onclick = hideDark;
+$('#bResume').onclick = resumeListening;
+$('#bTest').onclick = () => R.running && R.test ? stopNight() : startNight(true);
+
+addEventListener('beforeunload', e => { if (R.running && !R.test) { save(); e.preventDefault(); e.returnValue = ''; } });
+
+(async () => {
+  fillSettings();
+  try {
+    await DB.open();
+    sessions = (await DB.sessions()).sort((a, b) => b.start - a.start);
+    // nuit interrompue brutalement (page fermée) : on la clôt
+    for (const s of sessions) if (!s.end) { s.end = sEnd(s); await DB.putSession(s); }
+    await applyRetention();
+  } catch (e) {
+    $('#storageWarn').textContent = "Le stockage local n'est pas disponible (navigation privée ?) : les nuits ne pourront pas être conservées.";
+    $('#storageWarn').classList.remove('hidden');
+  }
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+  if (!navigator.standalone && /iPhone|iPad/.test(navigator.userAgent) && !$('#storageWarn').textContent) {
+    $('#storageWarn').innerHTML = 'Conseil : ajoutez Noctua à l\'écran d\'accueil (bouton Partager <b>⎙</b> › « Sur l\'écran d\'accueil ») pour que Safari conserve vos enregistrements.';
+    $('#storageWarn').classList.remove('hidden');
+  }
+  if (location.hash === '#test') tab('settings'); else render();
+  window.__noctua = {R, sessions: () => sessions, phasesOf, classify, startNight, stopNight, openReport, S};
+})();
+}
+</script>
+</body>
+</html>
